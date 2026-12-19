@@ -1,0 +1,71 @@
+
+
+services:
+  embedding:
+    build: ./embedding
+    container_name: embedding
+    environment:
+      TARGET_DIR: /target
+      TARGET_DIR_HOST: ./target
+      EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: "8000"
+      CHROMA_COLLECTION: codebase
+    networks:
+      - internal
+    volumes:
+      - ./embedding:/workspace
+      - ./target:/target
+
+  api:
+    build: ./api
+    container_name: index-status-api
+    environment:
+      TARGET_DIR: /target
+      TARGET_DIR_HOST: ./target
+      EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: "8000"
+      CHROMA_COLLECTION: codebase
+    depends_on:
+      - server
+    ports:
+      - "8080:8080"
+    networks:
+      - internal
+
+  frontend:
+    build: ./frontend
+    container_name: index-dashboard
+    environment:
+      VITE_API_PROXY_TARGET: http://api:8080
+    depends_on:
+      - api
+    ports:
+      - "3000:5173"
+    networks:
+      - internal
+    volumes:
+      - ./frontend/src:/app/src
+  
+  server:
+    container_name: chromadb
+    image: chromadb/chroma
+    volumes:
+      - chroma_data:/data
+    ports:
+      - "8000:8000"
+    networks:
+      - internal
+
+networks:
+  internal:
+
+volumes:
+  chroma_data:
+    driver_opts:
+      type: none
+      device: ./chroma_data
+      o: bind
+
+    
