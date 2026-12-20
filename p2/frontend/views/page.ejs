@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"allowScriptTags":false,"allowEval":false,"defaultSettleDelay":0}'>
+  <title><%= ask ? 'Ask' : 'Dashboard' %> · Index Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script defer src="/htmx.js"></script>
+  <script defer src="/sse.js"></script>
+  <script defer src="/studio.js"></script>
+</head>
+<body>
+  <header class="border-b bg-panel">
+    <div class="wrap flex h-17 items-center gap-3 sm:gap-10">
+      <a href="/" class="flex items-center gap-2 text-lg font-bold tracking-tight" aria-label="Index Studio home">
+        <span class="logo"><%- icon('Layers') %></span><span class="hidden sm:inline">Index Studio</span>
+      </a>
+      <nav class="flex gap-1">
+        <a href="/" aria-current="<%= !ask %>"><%- icon('LayoutDashboard') %> Dashboard</a>
+        <a href="/ask" aria-current="<%= ask %>"><%- icon('Sparkles') %> Ask</a>
+      </nav>
+      <button id="theme" class="ml-auto border" aria-label="Toggle theme"><%- icon('Moon') %><%- icon('Sun') %></button>
+    </div>
+  </header>
+  <p id="failure" hidden role="alert" class="p-3 text-center text-red-500">Request failed. Check the connection and try again.</p>
+  <%- include(ask ? 'ask' : 'dashboard') %>
+</body>
+</html>

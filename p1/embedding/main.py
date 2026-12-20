@@ -3,12 +3,11 @@ import os
 from pathlib import Path
 import ast
 import pprint
-from sentence_transformers import SentenceTransformer
-import chromadb
 from fileParser import dirlist
 import logging
+from config import CHROMA_COLLECTION, client, TARGET_DIR, embedding_model,STEmbedding
 
-# logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO)
 
 def _chunker(node):
     res = {
@@ -16,12 +15,12 @@ def _chunker(node):
 
             "startLine" : node.lineno,
             "endLine" : node.end_lineno,
-            "childs": []
+            "childs": [],
+            "parent": None
         }
     }
-
+    res_stack = [res]
     stack = [(node, res[node.name]["childs"])]
-
     while (stack):
         parent, children = stack.pop()
         nest = []
@@ -31,14 +30,16 @@ def _chunker(node):
                     child.name :{
                         "startLine" : child.lineno,
                         "endLine" : child.end_lineno,
-                        "childs" : []
+                        "childs" : [],
+                        "parent" : parent.name
                     }
                 }
                 children.append(childInfo)
+                res_stack.append(childInfo)
                 nest.append((child, childInfo[child.name]["childs"]))
         stack.extend(nest)
     
-    return res
+    return res, res_stack
 
 class Chunker:
     def __init__(self, file_path):
@@ -59,7 +60,8 @@ class Chunker:
                     self.body_info.clear()
                     self.body_count += 1
                     self.flag = False
-                self.chunks.append(_chunker(node))
+                chunks, res_stack = _chunker(node)
+                self.chunks.extend(res_stack)
             else:
                 if not self.flag :
                     self.body_info.append(
@@ -80,11 +82,6 @@ class Chunker:
             self.flag = False
         return self.chunks
 
-# def rechunk(chunks):
-#     for chunk in chunks:
-#         key, val = next(iter(chunk.items()))
-#         if  "childs" in val and val["childs"]:
-#             print(val)
 
 def store_chunk_db(chunks, collection, lines, file_name):
     if not chunks:
@@ -95,12 +92,8 @@ def store_chunk_db(chunks, collection, lines, file_name):
     list_of_metadata = []
     list_of_documents = []
 
-    MODEL_NAME = os.getenv(
-        "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
-    )
-    model = SentenceTransformer(MODEL_NAME)
-
     for i, chunk in enumerate(chunks) :
+        logging.info(f"chunks for {file_name}: {pprint.pformat(chunk)}")
         key, val = next(iter(chunk.items()))
         s = val["startLine"]
         e = val["endLine"]
@@ -108,7 +101,7 @@ def store_chunk_db(chunks, collection, lines, file_name):
         hash = hashlib.sha256(chunk_line.encode()).hexdigest()
 
         list_of_ids.append(f"{file_name.removesuffix('.py')}::{key}")
-        list_of_embeds.append(model.encode(chunk_line).tolist())
+        list_of_embeds.append(embedding_model.encode(chunk_line).tolist())
         list_of_metadata.append({"file": file_name, "startLine": s, "endLine": e, "hash": hash})
         list_of_documents.append(chunk_line)
 
@@ -122,15 +115,14 @@ def store_chunk_db(chunks, collection, lines, file_name):
 
     
 if __name__ == "__main__":
-    target_dir = Path(os.getenv("TARGET_DIR", "/target"))
-    # logging.info(f"Target directory: {target_dir}")
-    chroma_client = chromadb.HttpClient(
-        host=os.getenv("CHROMA_HOST", "chromadb"),
-        port=int(os.getenv("CHROMA_PORT", "8000")),
-    )
-    chroma_client.delete_collection(name=os.getenv("CHROMA_COLLECTION", "codebase"))
+    target_dir = TARGET_DIR
+    logging.info(f"Target directory: {target_dir}")
+    chroma_client = client
+    # chroma_client.delete_collection(name=CHROMA_COLLECTION)
     collection = chroma_client.get_or_create_collection(
-        name=os.getenv("CHROMA_COLLECTION", "codebase")
+        name=CHROMA_COLLECTION,
+        embedding_function=STEmbedding(embedding_model),
+        configuration={"hnsw": {"space": "cosine"}},
     )
 
     dirl = dirlist(str(target_dir))
@@ -142,7 +134,7 @@ if __name__ == "__main__":
         lines = file_path.read_text().splitlines()
         chunker = Chunker(files)
         chunks = chunker.process()
-
+        logging.info(f"chunks for {file_path}: {pprint.pformat(chunks)}")
         file_name = file_path.relative_to(target_dir).as_posix()
         store_chunk_db(
             chunks,

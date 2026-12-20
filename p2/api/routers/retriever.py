@@ -1,7 +1,7 @@
 
 from fastapi import APIRouter, HTTPException
 from config import *
-from pydantic import BaseModel
+from pydantic import BaseModel, validator
 from config import client, CHROMA_COLLECTION, embedding_model, STEmbedding, llm, OLLAMA_MODEL
 import bm25s
 from fastapi.responses import StreamingResponse
@@ -10,6 +10,19 @@ import logging
 class QueryRequest(BaseModel):
     query: str
     top_k: int = 5
+
+    @validator("query")
+    def query_must_not_be_empty(cls, v):
+        if not v or not v.strip():
+            raise ValueError("Query must not be empty")
+        return v
+
+    @validator("query")
+    def query_must_not_be_too_long(cls, v):
+        if len(v) > 500:
+            raise ValueError("Query must not exceed 500 characters")
+        return v
+    
 
 
 router = APIRouter()
@@ -77,15 +90,18 @@ async def retrieve(query_request: QueryRequest):
 
 #     return llm
     
-@router.post("/retriever/ask")
+@router.post("/retriever/ask",response_class=StreamingResponse)
 async def ask(query_request: QueryRequest):
     res = await retrieve_service(query_request)
 
+    context = "\n".join([f"Document: {item['document']}\nMetadata: {item['metadata']}\nScore: {item['score']}" for item in res["results"]])
+    logging.info(f"Context for LLM: {context}")
     llm_response = await llm.chat(model=OLLAMA_MODEL, messages=[
         {"role": "user", "content": f"Based on the following information, answer the question: {query_request.query}"},
-        {"role": "system", "content": f"Here are the relevant documents: {res}"}
-    ])
-
-    print(f"LLM response: {llm_response}", flush=True)
-    return llm_response
+        {"role": "system", "content": f"Here are the relevant documents: {context}"},
+    ],
+    stream=True
+    )
+    async for msg in llm_response:
+        yield msg["message"]["content"]
     

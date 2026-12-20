@@ -1,0 +1,74 @@
+<main id="dashboard" class="wrap space-y-5 py-7" hx-target="#dashboard" hx-swap="outerHTML">
+  <section class="relative isolate flex flex-wrap items-center justify-between gap-5 overflow-hidden rounded-2xl bg-linear-to-r from-[#211944] via-[#392277] to-[#6946d7] p-6 text-white sm:p-8">
+    <svg aria-hidden="true" viewBox="0 0 700 160" preserveAspectRatio="none" class="absolute inset-y-0 right-0 -z-10 h-full w-2/3 opacity-60" fill="none" stroke="#c7baff" stroke-width=".8">
+      <% for(let i=0;i<34;i++){ %>
+      <path d="M0 <%=190+i*2%> C180 <%=170-i*9%> 290 <%= -120+i*12%> 460 <%=95+i*2%> S650 <%=40-i*7%> 770 <%=60-i*4%>"/>
+      <% } %>
+    </svg>
+    <div>
+      <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Index overview</h1>
+      <p class="mt-3 flex items-center gap-2 text-sm text-violet-100"><%- icon('Database') %><%= status?.vector_database || 'Index unavailable' %></p>
+    </div>
+    <div class="flex gap-2">
+      <button class="border border-white/30 bg-black/20" hx-get="/dashboard" name="file" value="<%=file?.file%>"><%- icon('RefreshCw') %> Refresh</button>
+      <a href="/ask" class="btn bg-white text-violet-800"><%- icon('Sparkles') %>Ask codebase</a>
+    </div>
+  </section>
+  <% if(error){ %><p role="alert" class="card p-4 text-red-500">Could not load index data. <%=error%></p><% } %>
+  <% const total = files.reduce((n,f)=>n+f.chunks.length,0) %>
+  <section class="grid gap-4 md:grid-cols-3">
+    <% for(const [symbol,label,value,detail,color] of [
+      ['Files','Indexed files',error ? null : files.length,status?.target_dir_host,'text-sky-500 bg-sky-500/10'],
+      ['Code2','Total chunks',status?.indexed_chunks,files.length ? (total/files.length).toFixed(1)+' per file on average':'','text-accent bg-violet-500/10'],
+      ['Cpu','Embedding model',status?.embedding_model.split('/').pop(),status?.embedding_model.split('/').slice(0,-1).join('/'),'text-teal-500 bg-teal-500/10']
+    ]) { %>
+      <article class="card flex items-center gap-4 p-5">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl <%=color%>"><%-icon(symbol)%></span>
+        <div class="break-all">
+          <p class="text-sm text-subtle"><%=label%></p>
+          <strong class="text-lg font-semibold leading-9"><%=value ?? '—'%></strong>
+          <p class="text-xs text-subtle"><%=detail%></p>
+        </div>
+      </article>
+    <% } %>
+  </section>
+  <% if(!error && total !== status.indexed_chunks){ %><p>File chunk total (<%=total%>) differs from the index count.</p><% } %>
+  <div class="grid items-start gap-5 lg:grid-cols-[5fr_7fr]">
+    <section class="card">
+      <div class="space-y-4 p-5">
+        <h2>Source files</h2>
+        <input hx-preserve id="filter" type="search" aria-label="Filter files" placeholder="Filter files…" class="w-full rounded-lg border bg-canvas px-3 py-2 text-sm">
+      </div>
+      <div class="max-h-120 overflow-auto">
+        <% if(files.length){ %>
+          <div class="file bg-canvas text-xs text-subtle"><span>File</span><span>Chunks</span><span class="hidden sm:block">Share of index</span></div>
+          <% for(const item of files){ const share = item.chunks.length*100/(status?.indexed_chunks || total || 1) %>
+            <button class="file" hx-get="/dashboard" name="file" value="<%=item.file%>" aria-pressed="<%=item===file%>">
+              <span class="flex min-w-0 items-center gap-2"><%-icon('FileCode2')%><span class="truncate" title="<%=item.file%>"><%=item.file%></span></span>
+              <span><%=item.chunks.length%></span>
+              <span class="hidden items-center gap-2 sm:flex"><progress class="w-14 accent-violet-500" value="<%=share%>" max="100"></progress><%=share.toFixed(1)%>%</span>
+            </button>
+          <% } %>
+          <p hidden id="no-results" class="p-5">No matching files</p>
+        <% } else { %><p class="p-5"><%=error ? 'Files unavailable' : 'No files indexed yet'%></p><% } %>
+      </div>
+    </section>
+    <section class="card">
+      <div class="border-b p-5"><h2>Chunk preview</h2><p class="mt-1 break-all text-xs text-subtle"><%=file?.file || 'Select a source file'%></p></div>
+      <% if(chunk){ %>
+      <div class="p-4">
+        <div class="mb-3 flex gap-2 overflow-auto p-1" role="group" aria-label="Select chunk">
+          <% file.chunks.forEach((item,i)=>{ %>
+            <button class="shrink-0 border text-xs" hx-get="/dashboard?file=<%=encodeURIComponent(file.file)%>&amp;chunk=<%=i%>" aria-pressed="<%=item===chunk%>">Chunk <%=i+1%></button>
+          <% }) %>
+        </div>
+        <div class="overflow-hidden rounded-xl bg-[#141520] text-zinc-200">
+          <div class="flex items-center gap-2 bg-white/5 px-4 py-3 text-xs"><%-icon('Code2')%> Lines <%=chunk.start_line%>–<%=chunk.end_line%></div>
+          <pre class="max-h-112 overflow-auto py-4 pr-4 text-[13px] leading-6"><% chunk.content.replace(/\n$/,'').split('\n').forEach((line,i)=>{ %><span class="block"><span aria-hidden="true" class="mr-4 inline-block w-14 select-none border-r border-white/10 pr-3 text-right text-zinc-500"><%=chunk.start_line+i%></span><%=line%></span><% }) %></pre>
+        </div>
+      </div>
+      <% } %>
+    </section>
+  </div>
+  <% if(status){ %><footer class="text-xs text-subtle">Local API · <%=status.collection%> collection</footer><% } %>
+</main>

@@ -39,7 +39,8 @@ services:
     networks:
       - internal
     volumes:
-      - ./frontend/src:/app/src
+      - ./frontend:/app
+      - /app/node_modules
   
   server:
     container_name: chromadb
