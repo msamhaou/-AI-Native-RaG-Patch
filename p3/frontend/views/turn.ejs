@@ -1,0 +1,7 @@
+<article class="mb-8 space-y-4 text-sm leading-7 [overflow-wrap:anywhere]">
+  <p class="ml-auto w-fit max-w-4/5 whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-violet-600 px-4 py-2 text-white"><%=query%></p>
+  <h2 class="flex items-center gap-2 text-accent"><%-icon('Bot')%> Codebase AI</h2>
+  <div hx-ext="sse" sse-connect="/answers/<%=id%>" sse-close="done">
+    <div class="answer" sse-swap="answer" hx-swap="innerHTML"><span class="animate-pulse">Retrieving context…</span></div>
+  </div>
+</article>

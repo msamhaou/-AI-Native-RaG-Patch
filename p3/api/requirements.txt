@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+chromadb
+tokenizers<1
+sentence-transformers==6.3.0
+bm25s
+ollama

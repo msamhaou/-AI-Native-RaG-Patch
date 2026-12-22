@@ -1,0 +1,39 @@
+import os
+import chromadb
+from sentence_transformers import SentenceTransformer
+
+TARGET_DIR = os.getenv("TARGET_DIR", "/workspace")
+TARGET_DIR_HOST = os.getenv("TARGET_DIR_HOST", "unknown")
+EMBEDDING_MODEL = os.getenv(
+    "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
+)
+CHROMA_HOST = os.getenv("CHROMA_HOST", "chromadb")
+CHROMA_PORT = int(os.getenv("CHROMA_PORT", "8000"))
+CHROMA_COLLECTION = os.getenv("CHROMA_COLLECTION", "codebase")
+MODEL_NAME = os.getenv(
+        "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
+    )
+
+embedding_model = SentenceTransformer(MODEL_NAME)
+client = chromadb.HttpClient(host=CHROMA_HOST, port=CHROMA_PORT)
+
+
+from chromadb import Documents, EmbeddingFunction, Embeddings
+
+class STEmbedding(EmbeddingFunction):
+    def __init__(self, model):
+        self.model = model
+
+    def __call__(self, input: Documents) -> Embeddings:
+        return self.model.encode(list(input)).tolist()
+
+    @staticmethod
+    def name() -> str:
+        return "sentence-transformer-local"
+
+    def get_config(self):
+        return {}
+
+    @staticmethod
+    def build_from_config(config):
+        raise NotImplementedError("Rebuild with the model instance")

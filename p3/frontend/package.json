@@ -1,0 +1,25 @@
+{
+  "name": "index-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tailwindcss -i styles.css -o dist/studio.css --minify",
+    "dev": "npm run build && node --watch server.js",
+    "start": "node server.js",
+    "lint": "node --check server.js && node --check public/studio.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ejs": "^3.1.10",
+    "htmx.org": "^2.0.4",
+    "htmx-ext-sse": "^2.2.2",
+    "lucide": "^0.468.0",
+    "marked": "^15.0.0",
+    "sanitize-html": "^2.14.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

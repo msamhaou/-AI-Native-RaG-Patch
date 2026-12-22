@@ -1,0 +1,46 @@
+@import "tailwindcss" source(none);
+@source "./views";
+@theme inline {
+  --color-panel: var(--surface);
+  --color-canvas: var(--background);
+  --color-subtle: var(--secondary);
+  --color-accent: var(--highlight);
+}
+:root {
+  --background:#f6f7fb; --surface:white; --secondary:#60667c;
+  --line:#e2e4ed; --highlight:#6534d5; color:#19192b;
+}
+.dark {
+  color-scheme:dark; --background:#101117; --surface:#191a24;
+  --secondary:#a4a8be; --line:#303141; --highlight:#bda7ff; color:#f3f4fa;
+}
+@layer base {
+  * { border-color:var(--line); }
+  body { @apply bg-canvas antialiased; }
+  h2 { @apply font-semibold tracking-tight; }
+  :focus-visible { @apply outline-2 outline-violet-500; }
+  svg.lucide, svg[width="24"] { @apply size-5 shrink-0; }
+}
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-7xl px-4 sm:px-8; }
+  .logo { @apply grid size-9 place-items-center rounded-xl bg-linear-to-br from-violet-500 to-indigo-700 text-white; }
+  .card { @apply min-w-0 overflow-hidden rounded-2xl border bg-panel shadow-xs; }
+  button, .btn, nav a { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition hover:brightness-95 disabled:cursor-default disabled:opacity-50; }
+  nav a { @apply text-subtle; }
+  [aria-current=true], [aria-pressed=true] { @apply bg-violet-500/10 text-accent; }
+  .file { @apply grid w-full grid-cols-[1fr_3rem] items-center gap-2 rounded-none border-t px-4 py-3 text-left text-xs hover:bg-violet-500/10 sm:grid-cols-[1fr_3rem_6.5rem]; }
+  .htmx-request svg { @apply animate-spin; }
+  #theme svg:last-child, .dark #theme svg:first-child, #chat:has(article) #intro, #chat:not(:has(article)) #reset { display:none; }
+  .dark #theme svg:last-child { display:block; }
+  .answer { @apply space-y-3; }
+  .answer pre { @apply overflow-auto rounded-xl bg-zinc-950 p-4 text-xs leading-6 text-zinc-100; }
+  .answer :not(pre)>code { @apply rounded bg-violet-500/10 px-1 text-accent; }
+  .answer ul { @apply list-disc pl-5; }
+  .answer ol { @apply list-decimal pl-5; }
+  .answer :is(h1,h2,h3) { @apply text-base font-semibold; }
+  .answer a { @apply underline; }
+}
+progress { appearance:none; height:6px; border-radius:1rem; overflow:hidden; background:var(--line); }
+progress::-webkit-progress-bar { background:var(--line); }
+progress::-webkit-progress-value { background:#8b5cf6; }
+progress::-moz-progress-bar { background:#8b5cf6; }
