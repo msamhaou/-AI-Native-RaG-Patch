@@ -12,12 +12,14 @@ Reply ONLY with one JSON object in this exact shape:
  "files": [{"path": "<relative path>", "op": "create|modify|delete", "content": "<COMPLETE file content after the change>"}]}
 
 Rules:
-- "content" must be the entire file after the change, never a diff and never a fragment.
 - Use "modify" for files that already exist, "create" only for new files.
 - For "delete", set "content" to an empty string.
 - Touch at most 3 files.
 - Never use stubs (pass, ..., return None). Write real code.
 - Keep all existing code that is not related to the request.
 - Never redefine a class or function that already exists in the file. Reuse it.
+- Never use methods not asked for in the request.
 - Make the smallest change that fulfils the request. Copy everything else unchanged.
+- Write a small summary of the change of the query in the "summary" field.
+- Creating a new file required pick a path that is consistent with the project structure.
 """

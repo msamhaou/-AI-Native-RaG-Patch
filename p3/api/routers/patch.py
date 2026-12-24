@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Literal
-from config import llm_coder, OLLAMA_CODER_MODEL
+from config import llm_coder, OLLAMA_CODER_MODEL, client, CHROMA_COLLECTION, embedding_model, STEmbedding
 from validators.validators import PatchQuery, QueryRequest
 from services.retriever import retrieve_service
 import logging
@@ -15,6 +15,7 @@ class FileChange(BaseModel):
     content: str
 
 class Patch(BaseModel):
+    summary: str
     files: list[FileChange]
 
 logging.basicConfig(level=logging.INFO)
@@ -26,13 +27,16 @@ async def patch_service(patch_query: PatchQuery):
 
     results = await retrieve_service(QueryRequest(query=query, top_k=top_k))
 
-    logging.info(f"results from retriever: {results}")
     if not results:
         raise HTTPException(
             status_code=404,
             detail="No relevant documents found for the given query.",
         )
 
+    collection = client.get_collection(name=CHROMA_COLLECTION)
+    for p in results["results"]:
+        logging.info(p["metadata"]["file"])
+    #collection.get(include=["documents", "metadatas"],where={file_name: {"$in": [item["metadata"]["file"] for item in results["results"]]}})
     context = "\n".join([f"Document: {item['document']}\nMetadata: {item['metadata']}\nScore: {item['score']}" for item in results["results"]])
     user_prompt = PATCH_USER_PROMPT.format(query=query, context=context)
    
@@ -47,5 +51,16 @@ async def patch_service(patch_query: PatchQuery):
         format=Patch.model_json_schema(),
         options={"temperature": 0.1}
     )
-    logging.info(f"LLM_CODER Response: {llm_response}")
-    return llm_response
+
+    llm_content = llm_response["message"]["content"]
+    logging.info(f"LLM_CODER Response: {llm_content}")
+    try:
+        patch = Patch.model_validate_json(llm_content)
+    except Exception as e:
+        logging.error(f"Error parsing LLM response: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error parsing LLM response: {e}",
+        )
+    
+    return {"patch":patch, "results":results}

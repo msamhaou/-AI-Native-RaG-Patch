@@ -6,7 +6,6 @@ from fastapi.responses import StreamingResponse
 import logging
 from validators.validators import QueryRequest
 from services.retriever import retrieve_service
-    
 
 
 router = APIRouter()
@@ -29,6 +28,7 @@ async def ask(query_request: QueryRequest):
     ],
     stream=True
     )
+    
     async for msg in llm_response:
         yield msg["message"]["content"]
     

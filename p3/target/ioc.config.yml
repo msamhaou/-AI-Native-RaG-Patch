@@ -1,0 +1,14 @@
+
+
+
+validation:
+  compile:
+    - "python3"
+    - "-m"
+    - "py_compile"
+    - {files}
+  lint:
+    - "pylint"
+    - "--disable=R,C"
+    - {files}
+  timeout: 10
